@@ -28,6 +28,15 @@ function M.setup(opts)
       require("quire.highlights").define()
     end,
   })
+  -- Harper publishes diagnostics whenever it likes; keep them hidden unless checks are on.
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = group,
+    callback = function(args)
+      if vim.b[args.buf] and vim.b[args.buf].quire_attached then
+        require("quire.annotate").apply_grammar(args.buf)
+      end
+    end,
+  })
   vim.api.nvim_create_autocmd("VimLeavePre", {
     group = group,
     callback = function()
@@ -52,12 +61,15 @@ function M.attach(buf)
     return
   end
   vim.b[buf].quire_attached = true
-  vim.b[buf].quire_spell_default = vim.wo.spell
-  vim.b[buf].quire_mode = "off"
+  vim.b[buf].quire_page = false
+  vim.b[buf].quire_checks = false
   require("quire.prose").apply(buf)
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    vim.api.nvim_set_option_value("spell", false, { scope = "local", win = win })
+  end
   require("quire.goals").attach(buf)
   require("quire.snapshots").attach(buf)
-  if config.get().keys then
+  if config.get().keys ~= false then
     require("quire.keys").apply(buf)
   end
 end
@@ -68,17 +80,20 @@ function M.statusline()
     return ""
   end
   local s = require("quire.goals").status()
-  local mode = vim.b[buf].quire_mode
-  if mode == "draft" then
-    return "DRAFT " .. s
-  elseif mode == "edit" then
-    return "EDIT " .. s
+  if vim.b[buf].quire_checks then
+    s = s .. " · checks"
   end
   return s
 end
 
-function M.mode(buf, name)
-  require("quire.modes").set(buf, name)
+--- Turn the writing page on or off for a buffer.
+function M.page(buf, on)
+  require("quire.modes").set_page(buf, on)
+end
+
+--- Turn the prose checks on or off for a buffer.
+function M.checks(buf, on)
+  require("quire.modes").set_checks(buf, on)
 end
 
 return M

@@ -52,7 +52,7 @@ function T.spark()
   H.eq(cut:sub(-3), "…")
 end
 
-function T.edit_mode_shows_counts_and_footnotes_in_the_margins()
+function T.page_with_checks_shows_counts_and_footnotes_in_the_margins()
   local columns, lines = vim.o.columns, vim.o.lines
   vim.o.columns, vim.o.lines = 200, 40
   quire.setup({
@@ -62,7 +62,8 @@ function T.edit_mode_shows_counts_and_footnotes_in_the_margins()
     checks = { state_path = H.tmp("mg-checks.json") },
   })
   local buf = H.scratch({ "First sentence here.[^1] Second sentence follows.", "", "[^1]: A footnote about it." }, "markdown")
-  quire.mode(buf, "edit")
+  quire.page(buf, true)
+  quire.checks(buf, true)
   vim.cmd("redraw")
   H.eq(H.floats(), 4)
   margins.render(buf)
@@ -71,7 +72,8 @@ function T.edit_mode_shows_counts_and_footnotes_in_the_margins()
   local right = vim.api.nvim_buf_get_lines(s.right.buf, 0, 1, false)[1]
   H.eq(left:match("6 words$") ~= nil, true, "left margin ends with the word count: " .. left)
   H.eq(right:sub(1, 2), "1 ", "right margin starts with the footnote label")
-  quire.mode(buf, "off")
+  quire.checks(buf, false)
+  quire.page(buf, false)
   H.eq(H.floats(), 0)
   vim.o.columns, vim.o.lines = columns, lines
 end

@@ -3,7 +3,8 @@ local M = {}
 M.defaults = {
   filetypes = { "markdown", "text" },
   wrap = "soft", -- "soft" | "sentence" (gq = one sentence per line)
-  keys = true,
+  -- Buffer-local keys in prose buffers; false for none. Everything else is in the :Quire menu.
+  keys = { page = "<Leader>z", checks = "<LocalLeader>c", define = "K" },
   zen = { width = 80, height = 0.85, typewriter = true }, -- height: share of the screen, like Goyo
   focus = { scope = "sentence", dim_cterm = 244, dim_blend = 0.5 }, -- scope: "sentence" | "paragraph"
   goals = { daily = 500, day_starts_at = 4, stats_path = nil }, -- nil = stdpath("data") .. "/quire/stats.json"

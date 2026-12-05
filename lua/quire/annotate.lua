@@ -83,8 +83,9 @@ local function harper_namespaces()
   return ids
 end
 
+--- Harper's diagnostics show only while the buffer's checks are on and grammar is enabled.
 local function apply_grammar(buf)
-  local on = M.enabled().grammar == true
+  local on = vim.b[buf].quire_checks == true and M.enabled().grammar == true
   for _, id in ipairs(harper_namespaces()) do
     vim.diagnostic.enable(on, { bufnr = buf, ns_id = id })
   end
@@ -151,6 +152,31 @@ function M.attach(buf)
   local group = vim.api.nvim_create_augroup("quire_checks_" .. buf, { clear = true })
   vim.api.nvim_create_autocmd({ "TextChanged", "InsertLeave" }, { group = group, buffer = buf, callback = debounced })
   vim.api.nvim_create_autocmd("WinScrolled", { group = group, callback = debounced })
+  local echoed = false
+  local explain = view.debounce(150, function()
+    if not attached[buf] or vim.api.nvim_get_current_buf() ~= buf then
+      return
+    end
+    local s = require("quire.zen").state(buf)
+    if s and s.right then
+      return
+    end
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local msgs = M.explanations(buf, cursor[1], cursor[2])
+    if #msgs > 0 then
+      local msg = table.concat(msgs, "  ·  ")
+      local room = math.max(10, vim.v.echospace - 1)
+      if vim.fn.strdisplaywidth(msg) > room then
+        msg = vim.fn.strcharpart(msg, 0, room - 1) .. "…"
+      end
+      vim.api.nvim_echo({ { msg, "QuireExplain" } }, false, {})
+      echoed = true
+    elseif echoed then
+      vim.api.nvim_echo({ { "" } }, false, {})
+      echoed = false
+    end
+  end)
+  vim.api.nvim_create_autocmd("CursorMoved", { group = group, buffer = buf, callback = explain })
   M.render(buf)
   apply_grammar(buf)
 end
@@ -164,9 +190,6 @@ function M.detach(buf)
   pcall(vim.api.nvim_del_augroup_by_name, "quire_checks_" .. buf)
   if vim.api.nvim_buf_is_valid(buf) then
     vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-    for _, id in ipairs(harper_namespaces()) do
-      vim.diagnostic.enable(true, { bufnr = buf, ns_id = id })
-    end
   end
 end
 
@@ -181,7 +204,7 @@ function M.explanations(buf, row, col)
   for _, m in ipairs(M.marks_at(buf, row, col)) do
     out[#out + 1] = m.message
   end
-  if M.enabled().grammar then
+  if vim.b[buf].quire_checks and M.enabled().grammar then
     local ids = {}
     for _, id in ipairs(harper_namespaces()) do
       ids[id] = true

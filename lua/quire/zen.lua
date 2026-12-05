@@ -143,7 +143,10 @@ local function teardown(buf, from_closed)
     end
   end
   if from_closed then
-    vim.schedule(restore)
+    vim.schedule(function()
+      restore()
+      require("quire.modes").page_closed(buf)
+    end)
   else
     restore()
   end
@@ -223,12 +226,14 @@ function M.close(buf)
   teardown(buf, false)
 end
 
-function M.toggle(buf)
-  if M.is_open(buf) then
-    M.close(buf)
-  else
-    M.open(buf, { margins = vim.b[buf].quire_mode == "edit" and "full" or "quiet" })
+--- Switch an open page's margins between "quiet" and "full".
+function M.set_margins(buf, mode)
+  local s = state[buf]
+  if not s or s.margins == mode then
+    return
   end
+  s.margins = mode
+  place(buf)
 end
 
 return M

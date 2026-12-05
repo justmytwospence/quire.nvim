@@ -2,9 +2,16 @@
 
 Long-form prose writing for Neovim: one plugin for the writing surface, the editing pass and the revision history.
 
-- **Draft mode**: a centered column, only the current sentence bright, typewriter scrolling, and no diagnostics or spell checking to interrupt you.
-- **Edit mode**: the same page with full margins, Harper grammar diagnostics, and every prose check you switch on (below).
-- **Margins**: on the left, each paragraph's word count and a sentence-length sparkline, plus a running total beside every heading; on the right, footnotes beside their references, AI notes, and an explanation of whatever is under the cursor. Draft mode keeps them quiet (counts and footnotes only).
+## Use
+
+Three things to remember:
+
+- `<Leader>z` turns the **writing page** on and off: a centred column like Goyo, only the sentence you are on lit, the line you are typing kept in the middle of the screen, and word counts and footnotes in the margins when the window is wide enough.
+- `,c` turns the **prose checks** on and off: grammar, adverbs, passive voice, filler, cliches, sentence lengths and the rest, as underlines and colours. Rest the cursor on one to see what it means at the bottom of the screen (or in the right margin).
+- `:Quire` opens a **menu** of everything else, with keys where they have one.
+
+Everything in the menu:
+
 - **Goals and streaks**: net words per day, a daily target and a streak, in your statusline.
 - **Read aloud**: the paragraph, section or selection, sentence by sentence with the current sentence highlighted. Uses local Kokoro neural speech through mlx-audio on Apple Silicon, and falls back to macOS `say`.
 - **Dictionary and synonyms**: `K` shows the macOS dictionary entry; synonyms come from Datamuse and replace the word under the cursor, keeping its case.
@@ -15,7 +22,7 @@ Long-form prose writing for Neovim: one plugin for the writing surface, the edit
 ## Requirements
 
 - Neovim 0.12 or newer, and `curl`.
-- [`harper-ls`](https://writewithharper.com) for grammar (`brew install harper`). Without it, edit mode uses Vim's spell checker.
+- [`harper-ls`](https://writewithharper.com) for grammar (`brew install harper`). Without it, the checks use Vim's spell checker.
 - [`uv`](https://docs.astral.sh/uv/) (`uvx`) for Kokoro speech. The first read installs mlx-audio and downloads the model.
 - macOS for the dictionary helper (needs `swiftc`); `say` and `afplay` for the speech fallback and playback.
 - `pi` (or your own `build_cmd`) for AI notes.
@@ -37,7 +44,7 @@ Run `:checkhealth quire` to see what is available.
 
 ## Checks
 
-Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens a panel listing all of them with counts; `<CR>`, `<Space>` or `x` toggles one. Choices persist in `stdpath("data")/quire/checks.json`. `:Quire issues` lists every issue in a location list and `:Quire explain` (`,?`) says what is wrong under the cursor.
+`,c` shows the checks you have chosen. `:Quire check` ("Choose which checks to show" in the menu) opens a panel listing all of them with counts; `<CR>`, `<Space>` or `x` toggles one. Choices persist in `stdpath("data")/quire/checks.json`. `:Quire issues` lists every issue in a location list and `:Quire explain` (`,?`) says what is wrong under the cursor.
 
 | Check | Marks | Default |
 |---|---|---|
@@ -61,9 +68,9 @@ Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens 
 | Command | What it does |
 |---|---|
 | `help` | The menu |
-| `draft`, `edit` | Toggle a mode; `off` returns to plain |
-| `zen`, `focus`, `typewriter` | Toggle one feature |
-| `check [name [on\|off]]` | The check panel, or switch one check |
+| `page [on\|off]` | The writing page |
+| `checks [on\|off]` | The prose checks |
+| `check [name [on\|off]]` | The panel for choosing checks, or switch one |
 | `issues`, `explain` | Every issue as a location list; what is wrong here |
 | `goal [n]` | Show the status, or set the daily goal |
 | `stats` | Today, streak, last week and document totals |
@@ -74,15 +81,13 @@ Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens 
 | `diff [name\|off]` | Toggle the word diff (default: latest named snapshot) |
 | `sentences [scope]`, `unwrap [scope]` | One sentence per line, or join back |
 
-## Keymaps
+## Keys
 
-Buffer-local in prose buffers (`keys = false` turns them off). `<LocalLeader>` keys:
-
-`h` menu, `d` draft, `e` edit, `z` zen, `f` focus, `c` checks, `i` issues, `?` explain, `r` read (visual: selection), `s` stop, `t` synonyms, `n` notes (visual: selection), `N` notes on section, `x` dismiss note, `S` snapshot, `D` diff, `g` stats, `w` sentences. Also `K` define, `]r` and `[r` next and previous note.
+Buffer-local in prose buffers: `<Leader>z` (page), `<LocalLeader>c` (checks) and `K` (define). Change or drop them with `keys = { page = ..., checks = ..., define = ... }`, or `keys = false` for none.
 
 ## Statusline
 
-`require("quire").statusline()` returns `DRAFT 312/500 words · 4d streak` (empty outside prose buffers). With lualine:
+`require("quire").statusline()` returns `312/500 words · 4d streak` (with ` · checks` while the checks are on) (empty outside prose buffers). With lualine:
 
 ```lua
 { function() return require("quire").statusline() end, cond = function() return package.loaded.quire ~= nil end }
@@ -115,7 +120,7 @@ require("quire").setup({
 })
 ```
 
-The page is always centred, like Goyo: an 80-column text column (narrower in small windows), 85% of the screen height, no sign column. Margins use whatever room is left beside it: the left one needs a few columns, the right one 20. Without them, paragraph counts show at the end of each paragraph in edit mode.
+The page is always centred, like Goyo: an 80-column text column (narrower in small windows), 85% of the screen height, no sign column. Margins use whatever room is left beside it: the left one needs a few columns, the right one 20. Without them, paragraph counts show at the end of each paragraph while the checks are on.
 
 Stats are in `stdpath("data")/quire/stats.json` and snapshots in `stdpath("data")/quire/snapshots`.
 

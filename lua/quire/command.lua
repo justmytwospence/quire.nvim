@@ -4,10 +4,12 @@ local text = require("quire.text")
 local M = {}
 
 local SUBS = {
-  "help", "draft", "edit", "off", "zen", "focus", "typewriter", "check", "issues", "explain", "goal", "stats", "read", "define",
+  "help", "page", "checks", "check", "issues", "explain", "goal", "stats", "read", "define",
   "synonyms", "notes", "snapshot", "snapshots", "diff", "sentences", "unwrap",
 }
 local ARGS = {
+  page = { "on", "off" },
+  checks = { "on", "off" },
   read = { "paragraph", "section", "buffer", "stop" },
   notes = { "paragraph", "section", "buffer", "clear", "dismiss" },
   sentences = { "paragraph", "section", "buffer" },
@@ -108,31 +110,33 @@ local function snapshot_entry(buf, name)
   return list[1]
 end
 
--- Everything Quire does, for :Quire with no arguments.
+-- Everything Quire does, for :Quire with no arguments: { label, key name or literal, subcommand }.
 local PALETTE = {
-  { "Draft: write in a centred page, only the current sentence lit", ",d", "draft" },
-  { "Edit: revise with the prose checks and margins", ",e", "edit" },
-  { "Off: back to the plain buffer", "", "off" },
-  { "Choose which checks edit mode shows", ",c", "check" },
-  { "Explain the issue under the cursor", ",?", "explain" },
-  { "List every issue", ",i", "issues" },
-  { "Read the paragraph aloud", ",r", "read" },
-  { "Stop reading", ",s", "read stop" },
-  { "Define the word under the cursor", "K", "define" },
-  { "Synonyms for the word under the cursor", ",t", "synonyms" },
-  { "AI notes on this paragraph", ",n", "notes" },
-  { "AI notes on this section", ",N", "notes section" },
-  { "Take a snapshot of this draft", ",S", "snapshot" },
-  { "Show changes since the last snapshot", ",D", "diff" },
-  { "Writing stats and streak", ",g", "stats" },
-  { "One sentence per line (this paragraph)", ",w", "sentences" },
+  { "Writing page on/off", "page", "page" },
+  { "Prose checks on/off", "checks", "checks" },
+  { "Choose which checks to show", nil, "check" },
+  { "Explain the issue under the cursor", nil, "explain" },
+  { "List every issue", nil, "issues" },
+  { "Read this paragraph aloud", nil, "read" },
+  { "Stop reading", nil, "read stop" },
+  { "Define the word under the cursor", "define", "define" },
+  { "Synonyms for the word under the cursor", nil, "synonyms" },
+  { "AI notes on this paragraph", nil, "notes" },
+  { "AI notes on this section", nil, "notes section" },
+  { "Clear AI notes", nil, "notes clear" },
+  { "Snapshot this draft", nil, "snapshot" },
+  { "Show changes since the last snapshot", nil, "diff" },
+  { "Word count, goal and streak", nil, "stats" },
+  { "One sentence per line (this paragraph)", nil, "sentences" },
 }
 
 function M.palette()
+  local keys = require("quire.keys")
   vim.ui.select(PALETTE, {
     prompt = "Quire",
     format_item = function(item)
-      return string.format("%-62s %s", item[1], item[2])
+      local key = item[2] and keys.display(item[2]) or ""
+      return string.format("%-42s %s", item[1], key)
     end,
   }, function(item)
     if item then
@@ -148,7 +152,7 @@ function M.run(opts)
       return M.palette()
     end
   end
-  local sub = args[1] or "draft"
+  local sub = args[1] or "help"
   local buf = vim.api.nvim_get_current_buf()
   if not vim.b[buf].quire_attached then
     vim.notify("Quire: not a prose buffer (filetypes: " .. table.concat(config.get().filetypes, ", ") .. ")", vim.log.levels.WARN)
@@ -158,17 +162,18 @@ function M.run(opts)
 
   if sub == "help" then
     M.palette()
-  elseif sub == "draft" or sub == "edit" then
-    require("quire.modes").toggle(buf, sub)
-  elseif sub == "off" then
-    require("quire.modes").set(buf, "off")
-  elseif sub == "zen" then
-    require("quire.zen").toggle(buf)
-  elseif sub == "focus" then
-    require("quire.focus").toggle(buf)
-  elseif sub == "typewriter" then
-    local focus = require("quire.focus")
-    focus.typewriter(buf, not focus.typewriter_enabled(buf))
+  elseif sub == "page" or sub == "checks" then
+    local modes = require("quire.modes")
+    local current = sub == "page" and modes.page_on(buf) or modes.checks_on(buf)
+    local want = not current
+    if arg == "on" or arg == "off" then
+      want = arg == "on"
+    end
+    if sub == "page" then
+      modes.set_page(buf, want)
+    else
+      modes.set_checks(buf, want)
+    end
   elseif sub == "check" then
     local annotate = require("quire.annotate")
     if not arg then
