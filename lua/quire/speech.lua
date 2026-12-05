@@ -14,20 +14,7 @@ local warned = false
 
 --- Plain speakable text from a markdown sentence (pure).
 function M.clean(s)
-  s = s:gsub("!%b[]%b()", "")
-  s = s:gsub("%[([^%]]*)%]%b()", "%1")
-  s = s:gsub("%[%^[^%]]+%]", "")
-  s = s:gsub("`([^`]*)`", "%1")
-  s = s:gsub("%*+", "")
-  s = s:gsub("^_+", ""):gsub("_+$", "")
-  s = s:gsub("(%W)_+(%w)", "%1%2"):gsub("(%w)_+(%W)", "%1%2")
-  s = s:gsub("<[^>]+>", "")
-  s = s:gsub("^%s*#+%s+", "")
-  s = s:gsub("^%s*[-+]%s+", "")
-  s = s:gsub("^%s*%d+[.)]%s+", "")
-  s = s:gsub("^%s*>[%s>]*", "")
-  s = s:gsub("%s+", " ")
-  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+  return text.strip_markdown(s)
 end
 
 local function kill(handle)

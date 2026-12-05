@@ -93,4 +93,24 @@ function T.words_offsets()
   eq(w[1].e, 5)
 end
 
+function T.footnote_blocks()
+  local b = text.blocks({ "Body text.", "", "[^1]: Note.", "    more of it", "", "Next." })
+  local kinds = {}
+  for _, x in ipairs(b) do
+    kinds[#kinds + 1] = x.kind .. ":" .. x.first .. "-" .. x.last
+  end
+  eq(kinds, { "paragraph:1-1", "footnote:3-4", "paragraph:6-6" })
+  eq(text.count_words({ "[^1]: Two words." }), 2)
+end
+
+function T.bucket()
+  eq(text.bucket(4, { 4, 9, 17, 25 }), 1)
+  eq(text.bucket(10, { 4, 9, 17, 25 }), 3)
+  eq(text.bucket(26, { 4, 9, 17, 25 }), 5)
+end
+
+function T.strip_markdown()
+  eq(text.strip_markdown("**Bold** [link](http://x) `code`[^1]"), "Bold link code")
+end
+
 return T

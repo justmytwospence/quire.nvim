@@ -76,6 +76,11 @@ function M.blocks(lines)
       -- inside fenced code
     elseif line:match("^%s*$") then
       close()
+    elseif cur and cur.kind == "footnote" and (line:match("^    ") or line:match("^\t")) then
+      cur.last = n
+    elseif line:match("^%[%^[^%]]+%]:") then
+      close()
+      cur = { kind = "footnote", first = n, last = n }
     elseif line:match("^%s*#+%s") then
       close()
       out[#out + 1] = { kind = "heading", first = n, last = n }
@@ -273,8 +278,12 @@ function M.count_words(lines)
   local total = 0
   for _, b in ipairs(M.blocks(lines)) do
     for row = b.first, b.last do
-      local p = M.prefix_len(lines[row], b.kind, row == b.first)
-      total = total + #M.words(lines[row]:sub(p + 1))
+      local line = lines[row]
+      if b.kind == "footnote" and row == b.first then
+        line = line:gsub("^%[%^[^%]]+%]:", "")
+      end
+      local p = M.prefix_len(line, b.kind, row == b.first)
+      total = total + #M.words(line:sub(p + 1))
     end
   end
   return total
@@ -310,6 +319,56 @@ function M.grade(words, sentences, syllables)
     return 0
   end
   return 0.39 * words / sentences + 11.8 * syllables / words - 15.59
+end
+
+--- Maps a 0-based offset in a sentence's text to (row, col).
+function M.locator(lines, s, kind)
+  local starts = { { 0, s.srow, s.scol } }
+  for nl in s.text:gmatch("()\n") do
+    local row = s.srow + #starts
+    starts[#starts + 1] = { nl, row, M.prefix_len(lines[row] or "", kind, false) }
+  end
+  return function(off)
+    local seg = starts[1]
+    for _, x in ipairs(starts) do
+      if x[1] <= off then
+        seg = x
+      else
+        break
+      end
+    end
+    return seg[2], seg[3] + (off - seg[1])
+  end
+end
+
+--- Plain speakable text from a markdown sentence.
+function M.strip_markdown(s)
+  s = s:gsub("!%b[]%b()", "")
+  s = s:gsub("%[([^%]]*)%]%b()", "%1")
+  s = s:gsub("%[%^[^%]]+%]", "")
+  s = s:gsub("`([^`]*)`", "%1")
+  s = s:gsub("%*+", "")
+  s = s:gsub("^_+", ""):gsub("_+$", "")
+  s = s:gsub("(%W)_+(%w)", "%1%2"):gsub("(%w)_+(%W)", "%1%2")
+  s = s:gsub("<[^>]+>", "")
+  s = s:gsub("^%s*#+%s+", "")
+  s = s:gsub("^%s*[-+]%s+", "")
+  s = s:gsub("^%s*%d+[.)]%s+", "")
+  s = s:gsub("^%s*>[%s>]*", "")
+  s = s:gsub("%s+", " ")
+  return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+M.BUCKET_LABELS = { "1-4", "5-9", "10-17", "18-25", "26+" }
+
+--- Length bucket 1-5: the first i with n <= bounds[i], else 5.
+function M.bucket(n, bounds)
+  for i, b in ipairs(bounds) do
+    if n <= b then
+      return i
+    end
+  end
+  return 5
 end
 
 return M
