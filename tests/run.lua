@@ -5,6 +5,10 @@ vim.fn.mkdir(root .. "/tests/tmp", "p")
 
 local files = vim.fn.sort(vim.fn.glob(root .. "/tests/test_*.lua", false, true))
 local passed, failed = 0, 0
+local print = function(...)
+  io.stdout:write(table.concat(vim.tbl_map(tostring, { ... }), "\t") .. "\n")
+  io.stdout:flush()
+end
 for _, file in ipairs(files) do
   local name = vim.fn.fnamemodify(file, ":t:r")
   local ok, tests = pcall(dofile, file)

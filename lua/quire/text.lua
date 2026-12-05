@@ -16,6 +16,9 @@ end
 
 --- Replace typographic dashes and quotes with spaces of the same byte length.
 function M.normalize(s)
+  s = s:gsub("%[%^[^%]]*%]", function(m)
+    return string.rep(" ", #m)
+  end)
   for _, ch in ipairs({ "\226\128\148", "\226\128\147", "\226\128\156", RDQUO, "\226\128\152", ELLIPSIS }) do
     s = s:gsub(ch, string.rep(" ", #ch))
   end

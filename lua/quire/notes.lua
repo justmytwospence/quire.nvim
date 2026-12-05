@@ -170,6 +170,18 @@ function M.request(buf, l1, l2, label)
   end)
 end
 
+local hidden = 0
+
+--- Hide (on = false) or show (on = true) the notes' inline virtual lines; calls nest.
+function M.set_inline(on)
+  if on then
+    hidden = math.max(0, hidden - 1)
+  else
+    hidden = hidden + 1
+  end
+  vim.diagnostic.config({ virtual_lines = (hidden == 0) and { current_line = true } or false }, ns)
+end
+
 function M.clear(buf)
   vim.diagnostic.reset(ns, buf)
 end
