@@ -1,0 +1,208 @@
+local config = require("quire.config")
+local text = require("quire.text")
+
+local M = {}
+
+local SUBS = {
+  "draft", "edit", "off", "zen", "focus", "typewriter", "heatmap", "repeats", "goal", "stats", "read", "define",
+  "synonyms", "notes", "snapshot", "snapshots", "diff", "sentences", "unwrap",
+}
+local ARGS = {
+  read = { "paragraph", "section", "buffer", "stop" },
+  notes = { "paragraph", "section", "buffer", "clear", "dismiss" },
+  sentences = { "paragraph", "section", "buffer" },
+  unwrap = { "paragraph", "section", "buffer" },
+}
+
+local function filter(list, lead)
+  return vim.tbl_filter(function(x)
+    return vim.startswith(x, lead)
+  end, list)
+end
+
+function M.complete(arglead, cmdline)
+  local parts = vim.split(cmdline, "%s+", { trimempty = true })
+  local positions = #parts - 1 + (cmdline:match("%s$") and 1 or 0)
+  if positions <= 1 then
+    return filter(SUBS, arglead)
+  end
+  local sub = parts[2]
+  if sub == "diff" then
+    local names = { "off" }
+    if vim.b.quire_attached then
+      for _, e in ipairs(require("quire.snapshots").list(vim.api.nvim_get_current_buf())) do
+        names[#names + 1] = e.name
+      end
+    end
+    return filter(names, arglead)
+  end
+  return filter(ARGS[sub] or {}, arglead)
+end
+
+--- Rows an action applies to, from a range, or the scope argument (default paragraph).
+local function scope(buf, arg, opts)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  if opts.range and opts.range > 0 then
+    return opts.line1, opts.line2, "the selection"
+  end
+  local row = vim.api.nvim_win_get_cursor(0)[1]
+  if arg == "buffer" then
+    return 1, #lines, "the buffer"
+  elseif arg == "section" then
+    local a, b = text.section(lines, row)
+    return a, b, "the section"
+  end
+  local block = text.block_at(text.blocks(lines), row)
+  if block then
+    return block.first, block.last, "the paragraph"
+  end
+  return row, row, "the line"
+end
+
+local function float(lines)
+  vim.lsp.util.open_floating_preview(lines, "text", { border = "rounded", max_width = 80, focus_id = "quire_stats" })
+end
+
+local function stats()
+  local goals = require("quire.goals")
+  local goal = goals.goal()
+  local streak, best = goals.streak()
+  local lines = {
+    string.format("Today  %d / %d words", goals.words_on(), goal),
+    string.format("Streak %d days (best %d)", streak, best),
+    "",
+  }
+  for _, d in ipairs(goals.recent(7)) do
+    local bar = string.rep("#", math.min(20, math.floor(d.words / goal * 10)))
+    lines[#lines + 1] = string.format("%s %5d  %s", d.label, d.words, bar)
+  end
+  lines[#lines + 1] = ""
+  local buf = vim.api.nvim_get_current_buf()
+  vim.list_extend(lines, require("quire.readability").summary(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
+  float(lines)
+end
+
+local function snapshot_entry(buf, name)
+  local list = require("quire.snapshots").list(buf)
+  if name then
+    for _, e in ipairs(list) do
+      if e.name == name then
+        return e
+      end
+    end
+    return nil
+  end
+  for _, e in ipairs(list) do
+    if e.kind == "named" then
+      return e
+    end
+  end
+  return list[1]
+end
+
+function M.run(opts)
+  local args = opts.fargs
+  local sub = args[1] or "draft"
+  local buf = vim.api.nvim_get_current_buf()
+  if not vim.b[buf].quire_attached then
+    vim.notify("Quire: not a prose buffer (filetypes: " .. table.concat(config.get().filetypes, ", ") .. ")", vim.log.levels.WARN)
+    return
+  end
+  local arg = args[2]
+
+  if sub == "draft" or sub == "edit" then
+    require("quire.modes").toggle(buf, sub)
+  elseif sub == "off" then
+    require("quire.modes").set(buf, "off")
+  elseif sub == "zen" then
+    require("quire.zen").toggle(buf)
+  elseif sub == "focus" then
+    require("quire.focus").toggle(buf)
+  elseif sub == "typewriter" then
+    local focus = require("quire.focus")
+    focus.typewriter(buf, not focus.typewriter_enabled(buf))
+  elseif sub == "heatmap" then
+    require("quire.readability").toggle(buf)
+  elseif sub == "repeats" then
+    require("quire.repeats").toggle(buf)
+  elseif sub == "goal" then
+    local goals = require("quire.goals")
+    local n = tonumber(arg)
+    if n then
+      goals.set_goal(n)
+      vim.notify("Quire: daily goal " .. n .. " words")
+    else
+      vim.notify("Quire: " .. goals.status())
+    end
+  elseif sub == "stats" then
+    stats()
+  elseif sub == "read" then
+    if arg == "stop" then
+      require("quire.speech").stop()
+    else
+      local l1, l2 = scope(buf, arg, opts)
+      require("quire.speech").read(buf, l1, l2)
+    end
+  elseif sub == "define" then
+    require("quire.dictionary").define(arg or vim.fn.expand("<cword>"))
+  elseif sub == "synonyms" then
+    require("quire.dictionary").synonyms(arg or vim.fn.expand("<cword>"))
+  elseif sub == "notes" then
+    local notes = require("quire.notes")
+    if arg == "clear" then
+      notes.clear(buf)
+    elseif arg == "dismiss" then
+      notes.dismiss(buf)
+    else
+      local l1, l2, label = scope(buf, arg, opts)
+      notes.request(buf, l1, l2, label)
+    end
+  elseif sub == "snapshot" then
+    local snapshots = require("quire.snapshots")
+    if arg then
+      snapshots.take(buf, table.concat(args, " ", 2), "named")
+    else
+      vim.ui.input({ prompt = "Snapshot name: ", default = os.date("%Y-%m-%d %H:%M") }, function(name)
+        if name and name ~= "" then
+          snapshots.take(buf, name, "named")
+        end
+      end)
+    end
+  elseif sub == "snapshots" then
+    local snapshots = require("quire.snapshots")
+    local list = snapshots.list(buf)
+    if #list == 0 then
+      vim.notify("Quire: no snapshots yet")
+      return
+    end
+    vim.ui.select(list, {
+      prompt = "Diff against snapshot",
+      format_item = function(e)
+        return string.format("%s  (%s, %d words)", e.name, e.kind, e.words or 0)
+      end,
+    }, function(choice)
+      if choice then
+        snapshots.diff(buf, choice)
+      end
+    end)
+  elseif sub == "diff" then
+    local snapshots = require("quire.snapshots")
+    if arg == "off" or (not arg and snapshots.is_active(buf)) then
+      snapshots.diff_off(buf)
+    else
+      local entry = snapshot_entry(buf, arg and table.concat(args, " ", 2) or nil)
+      if not entry then
+        vim.notify("Quire: no snapshot" .. (arg and (" named '" .. arg .. "'") or "s yet"), vim.log.levels.WARN)
+        return
+      end
+      snapshots.diff(buf, entry)
+    end
+  elseif sub == "sentences" or sub == "unwrap" then
+    local l1, l2 = scope(buf, arg, opts)
+    require("quire.prose")[sub == "sentences" and "to_sentences" or "unwrap"](buf, l1, l2)
+  else
+    vim.notify("Quire: unknown subcommand '" .. sub .. "'", vim.log.levels.ERROR)
+  end
+end
+
+return M
