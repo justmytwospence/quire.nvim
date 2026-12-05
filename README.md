@@ -57,10 +57,11 @@ Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens 
 
 ## Commands
 
-`:Quire <subcommand>` (default `draft`). Commands that act on text take a range, or a scope: `paragraph` (default), `section` or `buffer`.
+`:Quire` on its own (or `,h`) opens a menu of everything below with its key. `:Quire <subcommand>` runs one directly. Commands that act on text take a range, or a scope: `paragraph` (default), `section` or `buffer`.
 
 | Command | What it does |
 |---|---|
+| `help` | The menu |
 | `draft`, `edit` | Toggle a mode; `off` returns to plain |
 | `zen`, `focus`, `typewriter` | Toggle one feature |
 | `check [name [on\|off]]` | The check panel, or switch one check |
@@ -78,7 +79,7 @@ Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens 
 
 Buffer-local in prose buffers (`keys = false` turns them off). `<LocalLeader>` keys:
 
-`d` draft, `e` edit, `z` zen, `f` focus, `c` checks, `i` issues, `?` explain, `r` read (visual: selection), `s` stop, `t` synonyms, `n` notes (visual: selection), `N` notes on section, `x` dismiss note, `S` snapshot, `D` diff, `g` stats, `w` sentences. Also `K` define, `]r` and `[r` next and previous note.
+`h` menu, `d` draft, `e` edit, `z` zen, `f` focus, `c` checks, `i` issues, `?` explain, `r` read (visual: selection), `s` stop, `t` synonyms, `n` notes (visual: selection), `N` notes on section, `x` dismiss note, `S` snapshot, `D` diff, `g` stats, `w` sentences. Also `K` define, `]r` and `[r` next and previous note.
 
 ## Statusline
 
@@ -95,7 +96,7 @@ The defaults are in [`lua/quire/config.lua`](lua/quire/config.lua). The ones you
 ```lua
 require("quire").setup({
   wrap = "soft",                          -- "sentence": gq puts one sentence per line
-  zen = { width = 80, typewriter = true },
+  zen = { width = 80, height = 0.85, typewriter = true },
   focus = { scope = "sentence", dim_cterm = 244 }, -- "paragraph"; dim_cterm is the colour of unfocused text
   goals = { daily = 500, day_starts_at = 4 },
   checks = {
@@ -116,7 +117,7 @@ require("quire").setup({
 })
 ```
 
-The page needs about 100 columns for the right margin and 130 for both; narrower terminals drop the left margin, then the right (paragraph counts then show at the end of each paragraph).
+The page is always centred, like Goyo: an 80-column text column (narrower in small windows), 85% of the screen height, no sign column. Margins use whatever room is left beside it: the left one needs a few columns, the right one 20. Without them, paragraph counts show at the end of each paragraph in edit mode.
 
 Stats are in `stdpath("data")/quire/stats.json` and snapshots in `stdpath("data")/quire/snapshots`.
 

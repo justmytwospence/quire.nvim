@@ -203,13 +203,20 @@ function M.render(buf)
         else
           group = "QuireCount"
         end
+        -- "56 words" when it fits, else the bare number
+        if #count + 6 <= width then
+          count = count .. " words"
+        end
         local str, hls = count, { { 0, #count, group } }
         if full then
-          local sp, sph = M.spark(p.lengths, cfg.checks.rhythm, width - #count - 2)
+          local sp, sph = M.spark(p.lengths, cfg.checks.rhythm, width - #count - 1)
           if sp ~= "" then
             str = sp .. " " .. count
             hls = vim.list_extend(sph, { { #sp + 1, #sp + 1 + #count, group } })
           end
+        end
+        if vim.fn.strdisplaywidth(str) > width then
+          goto continue
         end
         local line, shifted = pad_left(str, hls, width)
         rows[anchor + 1] = line
@@ -218,14 +225,16 @@ function M.render(buf)
         end
         anchors[#anchors + 1] = { anchor = anchor, p = p }
       end
+      ::continue::
     end
     if full then
       for _, a in ipairs(anchors) do
         local p = a.p
         local last_row = rowof(p.last, #lines[p.last])
-        if not rows[a.anchor + 2] and a.anchor + 1 < height and ((last_row and last_row > a.anchor) or p.last > wend) then
-          local g = math.floor(p.grade + 0.5)
-          local str = "grade " .. g
+        local g = math.floor(p.grade + 0.5)
+        local str = "grade " .. g
+        if #str <= width and not rows[a.anchor + 2] and a.anchor + 1 < height
+          and ((last_row and last_row > a.anchor) or p.last > wend) then
           local group = p.grade >= cfg.readability.very_hard and "QuireGradeVeryHard"
             or p.grade >= cfg.readability.hard and "QuireGradeHard"
             or "QuireGrade"
@@ -237,8 +246,8 @@ function M.render(buf)
       for _, b in ipairs(text.blocks(lines)) do
         if b.kind == "heading" and b.first >= w0 and b.first <= wend then
           local r = rowof(b.first, 0)
-          if r and r < height and not rows[r + 1] then
-            local str = "§ " .. thousands(section_words(buf, lines, b.first))
+          local str = thousands(section_words(buf, lines, b.first)) .. " words"
+          if r and r < height and not rows[r + 1] and #str <= width then
             local line, shifted = pad_left(str, { { 0, #str, "QuireSection" } }, width)
             rows[r + 1] = line
             marks[#marks + 1] = { r, shifted[1][1], shifted[1][2], "QuireSection" }

@@ -22,6 +22,7 @@ function T.apply_sets_options_and_maps()
   eq(vim.wo.wrap, true)
   eq(vim.wo.linebreak, true)
   eq(vim.bo[buf].textwidth, 0)
+  eq(vim.wo.signcolumn, "no")
   eq(vim.fn.maparg(".", "i", false, true).buffer, 1)
   eq(vim.fn.maparg(".", "i", false, true).rhs, ".<C-g>u")
 end

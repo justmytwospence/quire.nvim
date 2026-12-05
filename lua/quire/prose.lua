@@ -7,10 +7,16 @@ local function window_options(win)
   if not vim.api.nvim_win_is_valid(win) then
     return
   end
-  vim.wo[win].wrap = true
-  vim.wo[win].linebreak = true
-  vim.wo[win].breakindent = true
-  vim.wo[win].breakindentopt = "list:-1"
+  -- Local to this buffer in this window, so code buffers opened here later keep their own.
+  local function set(name, value)
+    vim.api.nvim_set_option_value(name, value, { scope = "local", win = win })
+  end
+  set("wrap", true)
+  set("linebreak", true)
+  set("breakindent", true)
+  set("breakindentopt", "list:-1")
+  -- No sign column in prose: grammar hints show as underlines, not "I" markers.
+  set("signcolumn", "no")
 end
 M.window_options = window_options
 

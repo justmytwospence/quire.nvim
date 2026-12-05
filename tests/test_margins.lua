@@ -5,19 +5,26 @@ local margins = require("quire.margins")
 
 local T = {}
 
-local M = { left = 16, right = 40, min_right = 20, gap = 2 }
+local M = { left = 16, right = 40, min_left = 5, min_right = 20, gap = 2 }
 
-function T.layout_centres_then_shifts_then_drops()
+function T.layout_always_centres_like_goyo()
   local a = zen.layout(200, 80, M, "full")
-  H.eq({ a.col, a.left.width, a.right.width }, { 60, 16, 40 })
+  H.eq({ a.col, a.left.col, a.left.width, a.right.col, a.right.width }, { 60, 42, 16, 142, 40 })
   local b = zen.layout(130, 80, M, "full")
-  H.eq({ b.col, b.left.col, b.right.col, b.right.width }, { 18, 0, 100, 30 })
+  H.eq({ b.col, b.left.width, b.right.col, b.right.width }, { 25, 16, 107, 23 })
   local c = zen.layout(105, 80, M, "full")
-  H.eq({ c.col, c.left, c.right.col, c.right.width }, { 0, nil, 82, 23 })
+  H.eq({ c.col, c.left.col, c.left.width, c.right }, { 12, 0, 10, nil })
   local d = zen.layout(90, 80, M, "full")
   H.eq({ d.col, d.left, d.right }, { 5, nil, nil })
-  local e = zen.layout(200, 80, M, nil)
-  H.eq({ e.col, e.left, e.right }, { 60, nil, nil })
+  local e = zen.layout(77, 80, M, "quiet")
+  H.eq({ e.col, e.width, e.left, e.right }, { 2, 73, nil, nil })
+  local f = zen.layout(200, 80, M, nil)
+  H.eq({ f.col, f.left, f.right }, { 60, nil, nil })
+end
+
+function T.vertical_padding()
+  H.eq({ zen.vertical(40, 1, 0.85) }, { 3, 32 })
+  H.eq({ zen.vertical(40, 1, 1) }, { 0, 38 })
 end
 
 function T.wrap()
@@ -62,7 +69,7 @@ function T.edit_mode_shows_counts_and_footnotes_in_the_margins()
   local s = zen.state(buf)
   local left = vim.api.nvim_buf_get_lines(s.left.buf, 0, 1, false)[1]
   local right = vim.api.nvim_buf_get_lines(s.right.buf, 0, 1, false)[1]
-  H.eq(left:match("6$") ~= nil, true, "left margin ends with the word count: " .. left)
+  H.eq(left:match("6 words$") ~= nil, true, "left margin ends with the word count: " .. left)
   H.eq(right:sub(1, 2), "1 ", "right margin starts with the footnote label")
   quire.mode(buf, "off")
   H.eq(H.floats(), 0)

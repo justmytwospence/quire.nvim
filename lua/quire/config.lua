@@ -4,7 +4,7 @@ M.defaults = {
   filetypes = { "markdown", "text" },
   wrap = "soft", -- "soft" | "sentence" (gq = one sentence per line)
   keys = true,
-  zen = { width = 80, typewriter = true },
+  zen = { width = 80, height = 0.85, typewriter = true }, -- height: share of the screen, like Goyo
   focus = { scope = "sentence", dim_cterm = 244, dim_blend = 0.5 }, -- scope: "sentence" | "paragraph"
   goals = { daily = 500, day_starts_at = 4, stats_path = nil }, -- nil = stdpath("data") .. "/quire/stats.json"
   readability = { hard = 10, very_hard = 14, min_words = 10, long = 25, very_long = 35 },
@@ -21,7 +21,7 @@ M.defaults = {
     state_path = nil, -- nil = stdpath("data") .. "/quire/checks.json"
   },
   paragraphs = { long = 150, very_long = 250 },
-  margins = { left = 16, right = 40, min_right = 20, gap = 2, fallback = true },
+  margins = { left = 16, right = 40, min_left = 5, min_right = 20, gap = 2, fallback = true },
   harper = { enabled = true, dialect = "American", severity = "information" },
   notes = {
     command = { "pi", "-p", "--no-session", "--no-tools", "--no-extensions", "--model", "sonnet", "--thinking", "off" },

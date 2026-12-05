@@ -4,7 +4,7 @@ local text = require("quire.text")
 local M = {}
 
 local SUBS = {
-  "draft", "edit", "off", "zen", "focus", "typewriter", "check", "issues", "explain", "goal", "stats", "read", "define",
+  "help", "draft", "edit", "off", "zen", "focus", "typewriter", "check", "issues", "explain", "goal", "stats", "read", "define",
   "synonyms", "notes", "snapshot", "snapshots", "diff", "sentences", "unwrap",
 }
 local ARGS = {
@@ -108,8 +108,46 @@ local function snapshot_entry(buf, name)
   return list[1]
 end
 
+-- Everything Quire does, for :Quire with no arguments.
+local PALETTE = {
+  { "Draft: write in a centred page, only the current sentence lit", ",d", "draft" },
+  { "Edit: revise with the prose checks and margins", ",e", "edit" },
+  { "Off: back to the plain buffer", "", "off" },
+  { "Choose which checks edit mode shows", ",c", "check" },
+  { "Explain the issue under the cursor", ",?", "explain" },
+  { "List every issue", ",i", "issues" },
+  { "Read the paragraph aloud", ",r", "read" },
+  { "Stop reading", ",s", "read stop" },
+  { "Define the word under the cursor", "K", "define" },
+  { "Synonyms for the word under the cursor", ",t", "synonyms" },
+  { "AI notes on this paragraph", ",n", "notes" },
+  { "AI notes on this section", ",N", "notes section" },
+  { "Take a snapshot of this draft", ",S", "snapshot" },
+  { "Show changes since the last snapshot", ",D", "diff" },
+  { "Writing stats and streak", ",g", "stats" },
+  { "One sentence per line (this paragraph)", ",w", "sentences" },
+}
+
+function M.palette()
+  vim.ui.select(PALETTE, {
+    prompt = "Quire",
+    format_item = function(item)
+      return string.format("%-62s %s", item[1], item[2])
+    end,
+  }, function(item)
+    if item then
+      vim.cmd("Quire " .. item[3])
+    end
+  end)
+end
+
 function M.run(opts)
   local args = opts.fargs
+  if #args == 0 and not (opts.range and opts.range > 0) then
+    if vim.b.quire_attached then
+      return M.palette()
+    end
+  end
   local sub = args[1] or "draft"
   local buf = vim.api.nvim_get_current_buf()
   if not vim.b[buf].quire_attached then
@@ -118,7 +156,9 @@ function M.run(opts)
   end
   local arg = args[2]
 
-  if sub == "draft" or sub == "edit" then
+  if sub == "help" then
+    M.palette()
+  elseif sub == "draft" or sub == "edit" then
     require("quire.modes").toggle(buf, sub)
   elseif sub == "off" then
     require("quire.modes").set(buf, "off")

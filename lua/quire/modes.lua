@@ -2,6 +2,8 @@ local config = require("quire.config")
 
 local M = {}
 
+local hinted = {}
+
 local function set_spell(buf, value)
   for _, win in ipairs(vim.fn.win_findbuf(buf)) do
     vim.wo[win].spell = value
@@ -42,6 +44,16 @@ function M.set(buf, name)
   end
   vim.b[buf].quire_mode = name
   vim.cmd("redrawstatus")
+  if (name == "draft" or name == "edit") and not hinted[name] then
+    hinted[name] = true
+    local hint = name == "draft" and "Quire draft · ,d to leave · :Quire for the menu"
+      or "Quire edit · ,c checks · ,? explain · :Quire for the menu"
+    local room = math.max(10, vim.v.echospace - 1)
+    if vim.fn.strdisplaywidth(hint) > room then
+      hint = vim.fn.strcharpart(hint, 0, room)
+    end
+    vim.api.nvim_echo({ { hint, "QuireMargin" } }, false, {})
+  end
 end
 
 function M.toggle(buf, name)

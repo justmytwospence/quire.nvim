@@ -5,37 +5,40 @@ local M = {}
 
 local state = {}
 
---- Where the text and its margins go. margins: nil, "quiet" or "full". Pure.
+--- Where the text and its margins go: the text is always centred, like Goyo, and each
+--- margin takes what fits beside it. margins: nil, "quiet" or "full". Pure.
 function M.layout(columns, width, m, margins)
-  local W = math.min(width, columns)
+  local W = math.min(width, math.max(20, columns - 4))
   local col = math.floor((columns - W) / 2)
+  local out = { col = col, width = W }
   if not margins then
-    return { col = col, width = W }
+    return out
   end
-  if col >= math.max(m.left, m.right) + m.gap then
-    local rcol = col + W + m.gap
-    return {
-      col = col, width = W,
-      left = { col = col - m.gap - m.left, width = m.left },
-      right = { col = rcol, width = math.min(m.right, columns - rcol) },
-    }
-  elseif columns >= m.left + m.gap + W + m.gap + m.min_right then
-    local c = m.left + m.gap
-    local rcol = c + W + m.gap
-    return {
-      col = c, width = W,
-      left = { col = 0, width = m.left },
-      right = { col = rcol, width = math.min(m.right, columns - rcol) },
-    }
-  elseif columns >= W + m.gap + m.min_right then
-    local rcol = W + m.gap
-    return { col = 0, width = W, right = { col = rcol, width = math.min(m.right, columns - rcol) } }
+  local lw = math.min(m.left, col - m.gap)
+  if lw >= m.min_left then
+    out.left = { col = col - m.gap - lw, width = lw }
   end
-  return { col = col, width = W }
+  local rcol = col + W + m.gap
+  local rw = math.min(m.right, columns - rcol)
+  if rw >= m.min_right then
+    out.right = { col = rcol, width = rw }
+  end
+  return out
+end
+
+--- Rows the page uses: a share of the screen, centred vertically. Pure.
+function M.vertical(lines, cmdheight, share)
+  local avail = math.max(1, lines - cmdheight - 1)
+  local height = math.max(1, math.min(avail, math.floor(avail * share + 0.5)))
+  return math.floor((avail - height) / 2), height
 end
 
 local function text_height()
   return math.max(1, vim.o.lines - vim.o.cmdheight - 1)
+end
+
+local function page_rows()
+  return M.vertical(vim.o.lines, vim.o.cmdheight, config.get().zen.height or 1)
 end
 
 local function current_layout(margins)
@@ -56,11 +59,11 @@ function M.is_open(buf)
   return s ~= nil and vim.api.nvim_win_is_valid(s.win)
 end
 
-local function open_margin(spec, height)
+local function open_margin(spec, row, height)
   local mbuf = vim.api.nvim_create_buf(false, true)
   vim.bo[mbuf].bufhidden = "wipe"
   local win = vim.api.nvim_open_win(mbuf, false, {
-    relative = "editor", row = 0, col = spec.col, width = spec.width, height = height,
+    relative = "editor", row = row, col = spec.col, width = spec.width, height = height,
     focusable = false, style = "minimal", zindex = 45, noautocmd = true,
   })
   vim.wo[win].winhighlight = "Normal:QuireBackdrop,NormalFloat:QuireBackdrop"
@@ -80,26 +83,31 @@ local function place(buf)
     return
   end
   local L = current_layout(s.margins)
-  local height = text_height()
+  local row, height = page_rows()
   if vim.api.nvim_win_is_valid(s.backdrop) then
-    vim.api.nvim_win_set_config(s.backdrop, { relative = "editor", row = 0, col = 0, width = vim.o.columns, height = height })
+    vim.api.nvim_win_set_config(s.backdrop, { relative = "editor", row = 0, col = 0, width = vim.o.columns, height = text_height() })
   end
   if vim.api.nvim_win_is_valid(s.win) then
-    vim.api.nvim_win_set_config(s.win, { relative = "editor", row = 0, col = L.col, width = L.width, height = height })
+    vim.api.nvim_win_set_config(s.win, { relative = "editor", row = row, col = L.col, width = L.width, height = height })
   end
   for _, side in ipairs({ "left", "right" }) do
     local spec, margin = L[side], s[side]
     if spec and margin and vim.api.nvim_win_is_valid(margin.win) then
-      vim.api.nvim_win_set_config(margin.win, { relative = "editor", row = 0, col = spec.col, width = spec.width, height = height })
+      vim.api.nvim_win_set_config(margin.win, { relative = "editor", row = row, col = spec.col, width = spec.width, height = height })
       margin.width = spec.width
-    elseif spec then
-      s[side] = open_margin(spec, height)
+    elseif spec and s.margins then
+      s[side] = open_margin(spec, row, height)
     elseif margin then
       close_margin(margin)
       s[side] = nil
     end
   end
-  require("quire.margins").render(buf)
+  local margins = require("quire.margins")
+  if s.margins and (s.left or s.right) and not s.margins_attached then
+    margins.attach(buf)
+    s.margins_attached = true
+  end
+  margins.render(buf)
 end
 
 local function teardown(buf, from_closed)
@@ -152,24 +160,25 @@ function M.open(buf, opts)
   vim.o.laststatus = 3
   vim.o.showtabline = 0
   local L = current_layout(margins)
-  local height = text_height()
+  local row, height = page_rows()
 
   local back_buf = vim.api.nvim_create_buf(false, true)
   vim.bo[back_buf].bufhidden = "wipe"
   local backdrop = vim.api.nvim_open_win(back_buf, false, {
-    relative = "editor", row = 0, col = 0, width = vim.o.columns, height = height,
+    relative = "editor", row = 0, col = 0, width = vim.o.columns, height = text_height(),
     focusable = false, style = "minimal", zindex = 40, noautocmd = true,
   })
   vim.wo[backdrop].winhighlight = "Normal:QuireBackdrop,NormalFloat:QuireBackdrop"
 
-  local left = L.left and open_margin(L.left, height) or nil
-  local right = L.right and open_margin(L.right, height) or nil
+  local left = L.left and open_margin(L.left, row, height) or nil
+  local right = L.right and open_margin(L.right, row, height) or nil
 
   local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor", row = 0, col = L.col, width = L.width, height = height,
+    relative = "editor", row = row, col = L.col, width = L.width, height = height,
     style = "minimal", zindex = 50,
   })
   prose.window_options(win)
+  vim.wo[win].statuscolumn = ""
   vim.wo[win].winhighlight = "NormalFloat:Normal"
   pcall(vim.api.nvim_win_set_cursor, win, cursor)
 
@@ -202,6 +211,7 @@ function M.open(buf, opts)
   if margins and (left or right) then
     local m = require("quire.margins")
     m.attach(buf)
+    state[buf].margins_attached = true
     m.render(buf)
     vim.defer_fn(function()
       m.render(buf)
