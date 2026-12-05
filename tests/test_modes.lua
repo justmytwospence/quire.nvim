@@ -30,21 +30,25 @@ function T.draft_and_off()
   H.eq(vim.diagnostic.is_enabled({ bufnr = buf }), true, "diagnostics back on")
 end
 
-function T.edit_highlights_long_sentence()
+function T.edit_draws_checks_and_fallback_counts()
   setup()
   local buf = H.scratch({ "Short one.", "", LONG }, "markdown")
   quire.mode(buf, "edit")
-  local readability = require("quire.readability")
-  local marks = vim.api.nvim_buf_get_extmarks(buf, readability.ns, 0, -1, { details = true })
-  local levelled = 0
+  local annotate = require("quire.annotate")
+  local marks = vim.api.nvim_buf_get_extmarks(buf, annotate.ns, 0, -1, { details = true })
+  local lens, fallback = 0, 0
   for _, m in ipairs(marks) do
-    if m[4].hl_group == "QuireVeryHard" or m[4].hl_group == "QuireHard" then
-      levelled = levelled + 1
+    if m[4].hl_group and m[4].hl_group:match("^QuireLen") then
+      lens = lens + 1
+    end
+    if m[4].virt_text and m[4].virt_text[1][1]:match("%dw · grade") then
+      fallback = fallback + 1
     end
   end
-  H.eq(levelled >= 1, true, "long sentence highlighted")
+  H.eq(lens >= 2, true, "sentence length colours")
+  H.eq(fallback, 2, "end-of-line counts without margins")
   quire.mode(buf, "off")
-  H.eq(#vim.api.nvim_buf_get_extmarks(buf, readability.ns, 0, -1, {}), 0, "cleared on off")
+  H.eq(#vim.api.nvim_buf_get_extmarks(buf, annotate.ns, 0, -1, {}), 0, "cleared on off")
 end
 
 function T.closing_the_float_restores_laststatus()

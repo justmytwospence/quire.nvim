@@ -5,18 +5,23 @@ M.defaults = {
   wrap = "soft", -- "soft" | "sentence" (gq = one sentence per line)
   keys = true,
   zen = { width = 80, typewriter = true },
-  focus = { scope = "sentence" }, -- "sentence" | "paragraph"
+  focus = { scope = "sentence", dim_cterm = 244, dim_blend = 0.5 }, -- scope: "sentence" | "paragraph"
   goals = { daily = 500, day_starts_at = 4, stats_path = nil }, -- nil = stdpath("data") .. "/quire/stats.json"
-  readability = {
-    hard = 10,
-    very_hard = 14,
-    min_words = 10,
-    long = 25,
-    very_long = 35,
-    paragraph_grade = true,
-    margin = 100,
+  readability = { hard = 10, very_hard = 14, min_words = 10, long = 25, very_long = 35 },
+  checks = {
+    enabled = {
+      rhythm = true, difficulty = false, grammar = true, adverb = true, passive = true, hedge = true,
+      filler = true, complex = true, wordy = true, cliche = true, redundant = true, expletive = true,
+      opener = true, overused = true, sticky = true, monotony = true, typography = true, filter = false,
+    },
+    rhythm = { 4, 9, 17, 25 },
+    overused = { min_count = 3, min_length = 4 },
+    sticky = { ratio = 0.45, min_words = 10 },
+    lookahead = 100,
+    state_path = nil, -- nil = stdpath("data") .. "/quire/checks.json"
   },
-  repeats = { min_count = 3, min_length = 4 },
+  paragraphs = { long = 150, very_long = 250 },
+  margins = { left = 16, right = 40, min_right = 20, gap = 2, fallback = true },
   harper = { enabled = true, dialect = "American", severity = "information" },
   notes = {
     command = { "pi", "-p", "--no-session", "--no-tools", "--no-extensions", "--model", "sonnet", "--thinking", "off" },

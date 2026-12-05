@@ -4,7 +4,7 @@ local text = require("quire.text")
 local M = {}
 
 local SUBS = {
-  "draft", "edit", "off", "zen", "focus", "typewriter", "heatmap", "repeats", "goal", "stats", "read", "define",
+  "draft", "edit", "off", "zen", "focus", "typewriter", "check", "issues", "explain", "goal", "stats", "read", "define",
   "synonyms", "notes", "snapshot", "snapshots", "diff", "sentences", "unwrap",
 }
 local ARGS = {
@@ -27,6 +27,14 @@ function M.complete(arglead, cmdline)
     return filter(SUBS, arglead)
   end
   local sub = parts[2]
+  if sub == "check" then
+    if positions == 2 then
+      return filter(vim.tbl_map(function(c)
+        return c.name
+      end, require("quire.checks").CHECKS), arglead)
+    end
+    return filter({ "on", "off" }, arglead)
+  end
   if sub == "diff" then
     local names = { "off" }
     if vim.b.quire_attached then
@@ -78,7 +86,7 @@ local function stats()
   end
   lines[#lines + 1] = ""
   local buf = vim.api.nvim_get_current_buf()
-  vim.list_extend(lines, require("quire.readability").summary(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
+  vim.list_extend(lines, require("quire.checks").summary(vim.api.nvim_buf_get_lines(buf, 0, -1, false)))
   float(lines)
 end
 
@@ -121,10 +129,37 @@ function M.run(opts)
   elseif sub == "typewriter" then
     local focus = require("quire.focus")
     focus.typewriter(buf, not focus.typewriter_enabled(buf))
-  elseif sub == "heatmap" then
-    require("quire.readability").toggle(buf)
-  elseif sub == "repeats" then
-    require("quire.repeats").toggle(buf)
+  elseif sub == "check" then
+    local annotate = require("quire.annotate")
+    if not arg then
+      annotate.panel()
+    else
+      local known = false
+      for _, c in ipairs(require("quire.checks").CHECKS) do
+        known = known or c.name == arg
+      end
+      if not known then
+        vim.notify(string.format("Quire: unknown check '%s'", arg), vim.log.levels.ERROR)
+        return
+      end
+      local state = args[3]
+      if state == "on" or state == "off" then
+        annotate.set(arg, state == "on")
+      else
+        annotate.toggle(arg)
+      end
+      vim.notify("Quire: " .. arg .. (annotate.enabled()[arg] and " on" or " off"))
+    end
+  elseif sub == "issues" then
+    require("quire.annotate").issues(buf)
+  elseif sub == "explain" then
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local msgs = require("quire.annotate").explanations(buf, cursor[1], cursor[2])
+    if #msgs == 0 then
+      vim.notify("Quire: nothing to explain here")
+    else
+      vim.lsp.util.open_floating_preview(msgs, "text", { border = "rounded", max_width = 80, focus_id = "quire_explain" })
+    end
   elseif sub == "goal" then
     local goals = require("quire.goals")
     local n = tonumber(arg)

@@ -15,15 +15,15 @@ end
 function M.set(buf, name)
   local zen = require("quire.zen")
   local focus = require("quire.focus")
+  local annotate = require("quire.annotate")
+  local harper = require("quire.harper")
   zen.close(buf)
   focus.disable(buf)
   focus.typewriter(buf, false)
-  require("quire.readability").disable(buf)
-  require("quire.repeats").disable(buf)
-  local harper = require("quire.harper")
+  annotate.detach(buf)
 
   if name == "draft" then
-    zen.open(buf)
+    zen.open(buf, { margins = "quiet" })
     focus.enable(buf)
     if config.get().zen.typewriter then
       focus.typewriter(buf, true)
@@ -32,8 +32,8 @@ function M.set(buf, name)
     set_spell(buf, false)
   elseif name == "edit" then
     vim.diagnostic.enable(true, { bufnr = buf })
-    require("quire.readability").enable(buf)
-    require("quire.repeats").enable(buf)
+    zen.open(buf, { margins = "full" })
+    annotate.attach(buf)
     set_spell(buf, not harper.available)
   else
     name = "off"

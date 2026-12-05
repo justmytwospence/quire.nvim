@@ -12,6 +12,15 @@ local function geometry()
   return { cols = cols, height = height, width = width, col = math.floor((cols - width) / 2) }
 end
 
+function M.state(buf)
+  return state[buf]
+end
+
+function M.has_margins(buf)
+  local s = state[buf]
+  return s ~= nil and (s.left ~= nil or s.right ~= nil)
+end
+
 function M.is_open(buf)
   local s = state[buf]
   return s ~= nil and vim.api.nvim_win_is_valid(s.win)
@@ -53,7 +62,7 @@ local function teardown(buf, from_closed)
   end
 end
 
-function M.open(buf)
+function M.open(buf, opts)
   if M.is_open(buf) then
     return
   end
@@ -124,7 +133,7 @@ function M.toggle(buf)
   if M.is_open(buf) then
     M.close(buf)
   else
-    M.open(buf)
+    M.open(buf, { margins = vim.b[buf].quire_mode == "edit" and "full" or "quiet" })
   end
 end
 
