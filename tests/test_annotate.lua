@@ -31,9 +31,9 @@ function T.toggles_persist()
   annotate._reset()
   H.eq(annotate.enabled().adverb, nil)
   H.eq(annotate.enabled().passive, true)
-  annotate.set("difficulty", true)
+  annotate.set("filter", true)
   annotate._reset()
-  H.eq(annotate.enabled().difficulty, true)
+  H.eq(annotate.enabled().filter, true)
 end
 
 function T.render_follows_the_toggles()

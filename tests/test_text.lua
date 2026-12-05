@@ -75,13 +75,6 @@ function T.count_words()
   eq(text.count_words({ "# A title", "", "- item", "1. numbered one" }), 5)
 end
 
-function T.syllables()
-  local want = { cat = 1, table = 2, make = 1, beautiful = 3, readability = 5, the = 1, makes = 1 }
-  for w, n in pairs(want) do
-    eq(text.syllables(w), n, w)
-  end
-end
-
 function T.words_offsets()
   local w = text.words("Hello, “world”—it's fine.")
   local got = {}

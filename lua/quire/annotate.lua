@@ -16,7 +16,7 @@ local GROUP = {}
 for _, c in ipairs(checks.CHECKS) do
   GROUP[c.name] = c.group
 end
-local PRIORITY = { rhythm = 80, difficulty = 90, sticky = 92, typography = 96 }
+local PRIORITY = { rhythm = 80, sticky = 92, typography = 96 }
 
 function M.state_path()
   return config.get().checks.state_path or (vim.fn.stdpath("data") .. "/quire/checks.json")
@@ -104,8 +104,6 @@ function M.render(buf)
     local group = GROUP[m.check]
     if m.check == "rhythm" then
       group = "QuireLen" .. (m.bucket or 3)
-    elseif m.check == "difficulty" then
-      group = m.level == "very_hard" and "QuireVeryHard" or "QuireHard"
     end
     pcall(vim.api.nvim_buf_set_extmark, buf, ns, m.srow - 1, m.scol, {
       end_row = m.erow - 1, end_col = m.ecol, hl_group = group, priority = PRIORITY[m.check] or 95,
@@ -115,7 +113,7 @@ function M.render(buf)
   if cfg.margins.fallback and not require("quire.zen").has_margins(buf) then
     for _, p in ipairs(a.paragraphs) do
       pcall(vim.api.nvim_buf_set_extmark, buf, ns, p.last - 1, 0, {
-        virt_text = { { string.format("%dw · grade %d", p.words, math.floor(p.grade + 0.5)), "QuireMargin" } },
+        virt_text = { { string.format("%d words", p.words), "QuireMargin" } },
         virt_text_pos = "eol",
       })
     end

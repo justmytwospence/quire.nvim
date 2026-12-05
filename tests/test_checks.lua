@@ -36,15 +36,6 @@ function T.rhythm_buckets()
   H.eq(#found({ thirty }, "rhythm"), 1)
 end
 
-function T.difficulty_levels()
-  H.eq(checks.analyze({ "The cat sat." }, 1, 1, nil).sentences[1].level, nil)
-  local forty = string.rep("word ", 39) .. "word."
-  H.eq(checks.analyze({ forty }, 1, 1, nil).sentences[1].level, "very_hard")
-  local dense = string.rep("impossible ", 11) .. "impossible."
-  H.eq(checks.analyze({ dense }, 1, 1, nil).sentences[1].level, "very_hard")
-  H.eq(#found({ forty }, "difficulty"), 1)
-end
-
 function T.adverbs_and_passive()
   H.eq((found({ "She quickly ate the family dinner." }, "adverb")), { "quickly" })
   H.eq((found({ "The cake was eaten and the plans were decided." }, "passive")), { "was eaten", "were decided" })

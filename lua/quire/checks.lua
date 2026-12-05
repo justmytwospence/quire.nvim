@@ -9,7 +9,6 @@ local M = {}
 
 M.CHECKS = {
   { name = "rhythm", group = "QuireLen3", label = "Sentence length colours" },
-  { name = "difficulty", group = "QuireHard", label = "Hard and very hard sentences" },
   { name = "grammar", group = "DiagnosticUnderlineInfo", label = "Harper grammar and spelling" },
   { name = "adverb", group = "QuireAdverb", label = "Adverbs" },
   { name = "passive", group = "QuirePassive", label = "Passive voice" },
@@ -150,7 +149,7 @@ end
 --- enabled: a set of check names, or nil for all.
 function M.analyze(lines, first, last, enabled)
   local cfg = config.get()
-  local ck, rd = cfg.checks, cfg.readability
+  local ck = cfg.checks
   local function on(name)
     return enabled == nil or enabled[name] == true
   end
@@ -158,7 +157,7 @@ function M.analyze(lines, first, last, enabled)
 
   for _, b in ipairs(text.blocks(lines)) do
     if b.kind ~= "heading" and b.kind ~= "footnote" and b.last >= first and b.first <= last then
-      local total_w, total_syl = 0, 0
+      local total_w = 0
       local lengths, buckets, lows, firstwords, locates = {}, {}, {}, {}, {}
       local counts, found = {}, {}
       local sents = text.sentences(lines, b.first, b.last, b.kind)
@@ -167,24 +166,16 @@ function M.analyze(lines, first, last, enabled)
         local words = text.words(s.text)
         local n = #words
         local locate = text.locator(lines, s, b.kind)
-        local lower, syl = {}, 0
+        local lower = {}
         for i, w in ipairs(words) do
           lower[i] = w.word:lower()
-          syl = syl + text.syllables(w.word)
-        end
-        local grade = text.grade(n, 1, syl)
-        local level
-        if n >= rd.very_long or (n >= rd.min_words and grade >= rd.very_hard) then
-          level = "very_hard"
-        elseif n >= rd.long or (n >= rd.min_words and grade >= rd.hard) then
-          level = "hard"
         end
         local bucket = text.bucket(n, ck.rhythm)
         out.sentences[#out.sentences + 1] = {
           srow = s.srow, scol = s.scol, erow = s.erow, ecol = s.ecol,
-          words = n, grade = grade, level = level, bucket = bucket, syllables = syl,
+          words = n, bucket = bucket,
         }
-        total_w, total_syl = total_w + n, total_syl + syl
+        total_w = total_w + n
         lengths[si], buckets[si], lows[si], firstwords[si], locates[si] = n, bucket, lower[1], words[1], locate
 
         local function mark(a, e, check, message)
@@ -209,15 +200,6 @@ function M.analyze(lines, first, last, enabled)
           span("rhythm", string.format("Sentence length: %d words.", n))
           if on("rhythm") then
             out.marks[#out.marks].bucket = bucket
-          end
-          if level then
-            span(
-              "difficulty",
-              string.format("%s to read: grade %d, %d words.", level == "very_hard" and "Very hard" or "Hard", math.floor(grade + 0.5), n)
-            )
-            if on("difficulty") then
-              out.marks[#out.marks].level = level
-            end
           end
         end
 
@@ -381,7 +363,7 @@ function M.analyze(lines, first, last, enabled)
       if (b.kind == "paragraph" or b.kind == "quote") and #sents > 0 then
         out.paragraphs[#out.paragraphs + 1] = {
           first = b.first, last = b.last, kind = b.kind, words = total_w,
-          grade = text.grade(total_w, #sents, total_syl), lengths = lengths,
+          lengths = lengths,
         }
       end
     end
@@ -402,14 +384,9 @@ end
 --- Totals for the whole document, as display lines.
 function M.summary(lines)
   local a = M.analyze(lines, 1, #lines, nil)
-  local words, syl, hard, very = 0, 0, 0, 0
+  local words = 0
   for _, s in ipairs(a.sentences) do
-    words, syl = words + s.words, syl + s.syllables
-    if s.level == "hard" then
-      hard = hard + 1
-    elseif s.level == "very_hard" then
-      very = very + 1
-    end
+    words = words + s.words
   end
   local counts = {}
   for _, m in ipairs(a.marks) do
@@ -417,8 +394,6 @@ function M.summary(lines)
   end
   local out = {
     string.format("Words %d, sentences %d, about %d min to read", words, #a.sentences, math.ceil(words / 238)),
-    string.format("Grade level %.1f", text.grade(words, #a.sentences, syl)),
-    string.format("Hard sentences %d, very hard %d", hard, very),
   }
   for _, c in ipairs(M.CHECKS) do
     if c.name ~= "rhythm" and c.name ~= "grammar" and (counts[c.name] or 0) > 0 then

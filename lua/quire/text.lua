@@ -292,38 +292,6 @@ function M.count_words(lines)
   return total
 end
 
---- Estimated syllables in an English word.
-function M.syllables(word)
-  local w = word:lower():gsub("[^%a]", "")
-  if w == "" then
-    return 1
-  end
-  local n = 0
-  for _ in w:gmatch("[aeiouy]+") do
-    n = n + 1
-  end
-  if w:sub(-1) == "e" then
-    if not w:match("[^aeiouy]le$") then
-      n = n - 1
-    end
-  elseif #w > 4 then
-    if w:sub(-2) == "ed" and not w:sub(-3, -3):match("[td]") then
-      n = n - 1
-    elseif w:sub(-2) == "es" and not w:sub(-3, -3):match("[sxzcg]") then
-      n = n - 1
-    end
-  end
-  return math.max(n, 1)
-end
-
---- Flesch-Kincaid grade level.
-function M.grade(words, sentences, syllables)
-  if words == 0 or sentences == 0 then
-    return 0
-  end
-  return 0.39 * words / sentences + 11.8 * syllables / words - 15.59
-end
-
 --- Maps a 0-based offset in a sentence's text to (row, col).
 function M.locator(lines, s, kind)
   local starts = { { 0, s.srow, s.scol } }

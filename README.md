@@ -4,7 +4,7 @@ Long-form prose writing for Neovim: one plugin for the writing surface, the edit
 
 - **Draft mode**: a centered column, only the current sentence bright, typewriter scrolling, and no diagnostics or spell checking to interrupt you.
 - **Edit mode**: the same page with full margins, Harper grammar diagnostics, and every prose check you switch on (below).
-- **Margins**: on the left, each paragraph's word count, a sentence-length sparkline and its grade, plus a running total beside every heading; on the right, footnotes beside their references, AI notes, and an explanation of whatever is under the cursor. Draft mode keeps them quiet (counts and footnotes only).
+- **Margins**: on the left, each paragraph's word count and a sentence-length sparkline, plus a running total beside every heading; on the right, footnotes beside their references, AI notes, and an explanation of whatever is under the cursor. Draft mode keeps them quiet (counts and footnotes only).
 - **Goals and streaks**: net words per day, a daily target and a streak, in your statusline.
 - **Read aloud**: the paragraph, section or selection, sentence by sentence with the current sentence highlighted. Uses local Kokoro neural speech through mlx-audio on Apple Silicon, and falls back to macOS `say`.
 - **Dictionary and synonyms**: `K` shows the macOS dictionary entry; synonyms come from Datamuse and replace the word under the cursor, keeping its case.
@@ -42,7 +42,6 @@ Edit mode draws the checks you have switched on. `:Quire check` (or `,c`) opens 
 | Check | Marks | Default |
 |---|---|---|
 | `rhythm` | each sentence coloured by length: 1-4, 5-9, 10-17, 18-25, 26+ words | on |
-| `difficulty` | hard and very hard sentences (Flesch-Kincaid and length), as a background | off |
 | `grammar` | Harper's grammar and spelling diagnostics | on |
 | `adverb`, `passive` | -ly adverbs; passive voice | on |
 | `hedge`, `filler` | "seems", "sort of"; "very", "really", "of course" | on |
@@ -100,11 +99,10 @@ require("quire").setup({
   focus = { scope = "sentence", dim_cterm = 244 }, -- "paragraph"; dim_cterm is the colour of unfocused text
   goals = { daily = 500, day_starts_at = 4 },
   checks = {
-    enabled = { difficulty = true },      -- defaults; the panel's saved choices win
+    enabled = { filter = true },          -- defaults; the panel's saved choices win
     rhythm = { 4, 9, 17, 25 },            -- sentence length bucket bounds
     overused = { min_count = 3, min_length = 4 },
   },
-  readability = { hard = 10, very_hard = 14, long = 25, very_long = 35 },
   paragraphs = { long = 150, very_long = 250 }, -- margin count colours
   margins = { left = 16, right = 40 },
   harper = { dialect = "American" },
@@ -123,7 +121,7 @@ Stats are in `stdpath("data")/quire/stats.json` and snapshots in `stdpath("data"
 
 ## Highlight groups
 
-`QuireDim`, `QuireMargin`, `QuireBackdrop`, `QuireLen1` to `QuireLen5` (sentence length), `QuireHard`, `QuireVeryHard`, one group per check (`QuireAdverb`, `QuirePassive`, `QuireHedge`, `QuireFiller`, `QuireComplex`, `QuireWordy`, `QuireCliche`, `QuireRedundant`, `QuireExpletive`, `QuireOpener`, `QuireRepeat`, `QuireSticky`, `QuireMonotone`, `QuireTypo`, `QuireFilter`), the margin groups (`QuireCount*`, `QuireGrade*`, `QuireSection`, `QuireFootnote*`, `QuireNote*`, `QuireExplain*`), `QuireDiffAdd`, `QuireDiffDelete` and `QuireSpeaking`. All are defined with `default = true`, so your colorscheme can override them.
+`QuireDim`, `QuireMargin`, `QuireBackdrop`, `QuireLen1` to `QuireLen5` (sentence length), one group per check (`QuireAdverb`, `QuirePassive`, `QuireHedge`, `QuireFiller`, `QuireComplex`, `QuireWordy`, `QuireCliche`, `QuireRedundant`, `QuireExpletive`, `QuireOpener`, `QuireRepeat`, `QuireSticky`, `QuireMonotone`, `QuireTypo`, `QuireFilter`), the margin groups (`QuireCount*`, `QuireSection`, `QuireFootnote*`, `QuireNote*`, `QuireExplain*`), `QuireDiffAdd`, `QuireDiffDelete` and `QuireSpeaking`. All are defined with `default = true`, so your colorscheme can override them.
 
 ## Development
 

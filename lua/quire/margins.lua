@@ -183,7 +183,6 @@ function M.render(buf)
     local width = s.left.width
     local rows, marks = {}, {}
     local paragraphs = require("quire.checks").analyze(lines, w0, wend, {}).paragraphs
-    local anchors = {}
     for _, p in ipairs(paragraphs) do
       local anchor = rowof(p.first, 0)
       if not anchor and p.first < w0 and p.last >= w0 then
@@ -223,26 +222,10 @@ function M.render(buf)
         for _, h in ipairs(shifted) do
           marks[#marks + 1] = { anchor, h[1], h[2], h[3] }
         end
-        anchors[#anchors + 1] = { anchor = anchor, p = p }
       end
       ::continue::
     end
     if full then
-      for _, a in ipairs(anchors) do
-        local p = a.p
-        local last_row = rowof(p.last, #lines[p.last])
-        local g = math.floor(p.grade + 0.5)
-        local str = "grade " .. g
-        if #str <= width and not rows[a.anchor + 2] and a.anchor + 1 < height
-          and ((last_row and last_row > a.anchor) or p.last > wend) then
-          local group = p.grade >= cfg.readability.very_hard and "QuireGradeVeryHard"
-            or p.grade >= cfg.readability.hard and "QuireGradeHard"
-            or "QuireGrade"
-          local line, shifted = pad_left(str, { { 0, #str, group } }, width)
-          rows[a.anchor + 2] = line
-          marks[#marks + 1] = { a.anchor + 1, shifted[1][1], shifted[1][2], group }
-        end
-      end
       for _, b in ipairs(text.blocks(lines)) do
         if b.kind == "heading" and b.first >= w0 and b.first <= wend then
           local r = rowof(b.first, 0)

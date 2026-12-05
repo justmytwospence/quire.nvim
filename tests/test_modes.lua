@@ -41,7 +41,7 @@ function T.edit_draws_checks_and_fallback_counts()
     if m[4].hl_group and m[4].hl_group:match("^QuireLen") then
       lens = lens + 1
     end
-    if m[4].virt_text and m[4].virt_text[1][1]:match("%dw · grade") then
+    if m[4].virt_text and m[4].virt_text[1][1]:match("^%d+ words$") then
       fallback = fallback + 1
     end
   end
